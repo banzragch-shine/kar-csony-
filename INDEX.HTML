@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Christmas Craft World</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;font-family:Arial;background:#8db9dc}
+#menu{position:fixed;inset:0;z-index:5;background:#10243deF;color:white;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+h1{font-size:clamp(32px,6vw,65px);color:#fff;text-shadow:0 4px 15px #8c1828}
+button{background:#bd2639;color:white;border:0;border-radius:8px;padding:15px 35px;font-size:20px;cursor:pointer}
+#hud{position:fixed;top:12px;left:12px;color:white;text-shadow:0 2px 4px black;pointer-events:none}
+#cross{position:fixed;left:50%;top:50%;color:white;font-size:25px;transform:translate(-50%,-50%);pointer-events:none}
+#bar{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:6px}
+.slot{width:48px;height:48px;background:#333b;border:2px solid white;color:white;text-align:center;padding-top:12px;font-weight:bold}
+#credit{position:fixed;right:10px;bottom:8px;color:white;text-shadow:0 2px 4px black;font-size:12px}
+</style>
+</head>
+<body>
+<div id="menu">
+<h1>🎄 CHRISTMAS CRAFT WORLD</h1>
+<p>Építsd meg a saját karácsonyi világodat!</p>
+<button id="start">JÁTÉK INDÍTÁSA</button>
+<p>WASD – mozgás | Egér – nézelődés<br>
+Space – ugrás | Shift – futás<br>
+Bal klikk – bontás | Jobb klikk – építés<br>
+1–4 – blokk kiválasztása | ESC – menü</p>
+<p>Created by banzragch-shine</p>
+</div>
+<div id="hud">🎄 CHRISTMAS CRAFT WORLD</div>
+<div id="cross">+</div>
+<div id="bar">
+<div class="slot">1 🌿</div><div class="slot">2 🟫</div>
+<div class="slot">3 🧊</div><div class="slot">4 🎁</div>
+</div>
+<div id="credit">Created by banzragch-shine</div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {PointerLockControls} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/PointerLockControls.js';
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9ac4e5);
+scene.fog=new THREE.Fog(0x9ac4e5,35,100);
+
+const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,150);
+camera.position.set(0,2,8);
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xddeeff,0x59634f,2));
+const sun=new THREE.DirectionalLight(0xffffff,2);
+sun.position.set(-20,35,20);
+sun.castShadow=true;
+scene.add(sun);
+
+const controls=new PointerLockControls(camera,document.body);
+const cube=new THREE.BoxGeometry(1,1,1);
+const materials={
+grass:new THREE.MeshLambertMaterial({color:0x91aa75}),
+snow:new THREE.MeshLambertMaterial({color:0xeaf5ff}),
+wood:new THREE.MeshLambertMaterial({color:0x80502f}),
+leaves:new THREE.MeshLambertMaterial({color:0x176b42}),
+ice:new THREE.MeshLambertMaterial({color:0x9dddf0}),
+gift:new THREE.MeshLambertMaterial({color:0xc92842}),
+roof:new THREE.MeshLambertMaterial({color:0x8c2635})
+};
+
+const blocks=[];
+function addBlock(x,y,z,type){
+ const mesh=new THREE.Mesh(cube,materials[type]);
+ mesh.position.set(x,y,z);
+ mesh.castShadow=true;
+ mesh.receiveShadow=true;
+ mesh.userData.type=type;
+ scene.add(mesh);
+ blocks.push(mesh);
+ return mesh;
+}
+
+// Havas talaj
+for(let x=-20;x<=20;x++){
+ for(let z=-20;z<=20;z++){
+  addBlock(x,-.5,z,'snow');
+ }
+}
+
+// Fenyőfák
+function makeTree(x,z){
+ for(let y=0;y<4;y++)addBlock(x,y,z,'wood');
+ for(let layer=0;layer<4;layer++){
+  const radius=3-layer;
+  for(let dx=-radius;dx<=radius;dx++){
+   for(let dz=-radius;dz<=radius;dz++){
+    if(Math.abs(dx)+Math.abs(dz)<=radius+1){
+     addBlock(x+dx,layer+2,z+dz,'leaves');
+    }
+   }
+  }
+ }
+ addBlock(x,6,z,'gift');
+}
+for(let i=0;i<35;i++){
+ const x=Math.floor(Math.random()*35-17);
+ const z=Math.floor(Math.random()*35-17);
+ if(Math.abs(x)>4||Math.abs(z)>4)makeTree(x,z);
+}
+
+// Karácsonyi faház
+function house(x,z){
+ for(let dx=0;dx<6;dx++)
+  for(let dz=0;dz<5;dz++)
+   for(let y=0;y<3;y++)
+    addBlock(x+dx,y,z+dz,'wood');
+ for(let dx=-1;dx<7;dx++){
+  for(let dz=-1;dz<6;dz++){
+   if(dx===-1||dx===6||dz===-1||dz===5)
+    addBlock(x+dx,3,z+dz,'roof');
+  }
+ }
+ for(let y=3;y<6;y++){
+  for(let dx=0;dx<6;dx++){
+   addBlock(x+dx,y,z+2,'roof');
+  }
+ }
+ for(let dx=1;dx<5;dx++)addBlock(x+dx,3,z+2,'snow');
+}
+house(-3,-8);
+
+// Ajándékok
+for(let i=0;i<12;i++){
+ const x=Math.floor(Math.random()*25-12);
+ const z=Math.floor(Math.random()*25-12);
+ addBlock(x,0,z,'gift');
+}
+
+// Hóesés
+const snowCount=1800;
+const snowPositions=new Float32Array(snowCount*3);
+for(let i=0;i<snowCount;i++){
+ snowPositions[i*3]=(Math.random()-.5)*70;
+ snowPositions[i*3+1]=Math.random()*35;
+ snowPositions[i*3+2]=(Math.random()-.5)*70;
+}
+const snowGeo=new THREE.BufferGeometry();
+snowGeo.setAttribute('position',new THREE.BufferAttribute(snowPositions,3));
+const snowParticles=new THREE.Points(snowGeo,new THREE.PointsMaterial({color:0xffffff,size:.14}));
+scene.add(snowParticles);
+
+// Irányítás
+const keys={};
+let velocityY=0,grounded=false;
+let selected='leaves';
+addEventListener('keydown',e=>{
+ keys[e.code]=true;
+ if(['Digit1','Digit2','Digit3','Digit4'].includes(e.code)){
+  selected=({Digit1:'leaves',Digit2:'wood',Digit3:'ice',Digit4:'gift'})[e.code];
+ }
+});
+addEventListener('keyup',e=>keys[e.code]=false);
+
+document.getElementById('start').onclick=()=>controls.lock();
+controls.addEventListener('lock',()=>document.getElementById('menu').style.display='none');
+controls.addEventListener('unlock',()=>document.getElementById('menu').style.display='flex');
+
+const raycaster=new THREE.Raycaster();
+function targetBlock(){
+ raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
+ return raycaster.intersectObjects(blocks)[0];
+}
+document.addEventListener('mousedown',e=>{
+ if(!controls.isLocked)return;
+ const hit=targetBlock();
+ if(!hit)return;
+ if(e.button===0){
+  const b=hit.object;
+  scene.remove(b);
+  blocks.splice(blocks.indexOf(b),1);
+ }
+ if(e.button===2){
+  const p=hit.object.position.clone().add(hit.face.normal);
+  addBlock(Math.round(p.x),Math.round(p.y),Math.round(p.z),selected);
+ }
+});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+
+const clock=new THREE.Clock();
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.05);
+ if(controls.isLocked){
+  let speed=keys.ShiftLeft?8:5;
+  if(keys.KeyW)controls.moveForward(speed*dt);
+  if(keys.KeyS)controls.moveForward(-speed*dt);
+  if(keys.KeyA)controls.moveRight(-speed*dt);
+  if(keys.KeyD)controls.moveRight(speed*dt);
+  if(keys.Space&&grounded){velocityY=8;grounded=false;}
+  velocityY-=20*dt;
+  camera.position.y+=velocityY*dt;
+  if(camera.position.y<2){
+   camera.position.y=2;velocityY=0;grounded=true;
+  }
+ }
+ const p=snowGeo.attributes.position;
+ for(let i=0;i<snowCount;i++){
+  p.array[i*3+1]-=dt*3;
+  if(p.array[i*3+1]<0)p.array[i*3+1]=35;
+ }
+ p.needsUpdate=true;
+ renderer.render(scene,camera);
+}
+animate();
+
+addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
